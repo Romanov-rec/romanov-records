@@ -117,7 +117,7 @@ export default function GiftBuyModal({ open, onClose, initial = "black" }: {
               <span className={`gift-dot gift-dot-${p.key}`} aria-hidden />
               <span>
                 {p.name}
-                <small>{p.key === "free" ? "от 1 000 ₽" : p.key === "green" ? "трек под ключ" : formatRub(prices[p.key] ?? p.price!)}</small>
+                <small>{p.key === "free" ? "от 5 000 ₽" : p.key === "green" ? "трек под ключ" : formatRub(prices[p.key] ?? p.price!)}</small>
               </span>
             </button>
           ))}

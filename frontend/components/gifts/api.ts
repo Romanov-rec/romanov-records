@@ -18,7 +18,7 @@ export const TIERS: { min: number; design: Design; name: string }[] = [
   { min: 20000, design: "silver", name: "Серебряная" },
   { min: 0, design: "bronze", name: "Бронзовая" },
 ];
-export const FREE_MIN = 1000;
+export const FREE_MIN = 5000;
 export const FREE_MAX = 1000000;
 export const tierFor = (amount: number) => TIERS.find((t) => amount >= t.min) ?? TIERS[TIERS.length - 1];
 
