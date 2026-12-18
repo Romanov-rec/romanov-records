@@ -112,6 +112,9 @@ type CreateResult struct {
 	ID     int
 	PayURL string
 	Amount int
+	// Paid — всё покрыл подарочный сертификат, платить онлайн не нужно
+	Paid        bool
+	GiftCovered int
 }
 
 func (s *Service) CreateBookingWithPayment(
@@ -139,6 +142,18 @@ func (s *Service) CreateBookingWithPayment(
 		return CreateResult{}, fmt.Errorf("%w: время занято в расписании студии", bookings_repository.ErrBookingConflict)
 	}
 
+	gift, err := s.checkGift(ctx, input.GiftCode, input.Items)
+	if err != nil {
+		return CreateResult{}, err
+	}
+	comment := input.Comment
+	if gift.code != "" {
+		if comment != "" {
+			comment += "\n"
+		}
+		comment += "Подарочный сертификат: " + gift.code
+	}
+
 	now := time.Now()
 	booking := domain.Booking{
 		FullName:         input.FullName,
@@ -148,7 +163,7 @@ func (s *Service) CreateBookingWithPayment(
 		DesiredTime:      desiredTime,
 		DurationHours:    input.DurationHours,
 		RequestDetails:   input.RequestDetails,
-		Comment:          input.Comment,
+		Comment:          comment,
 		Status:           domain.BookingStatusNew,
 		PaymentStatus:    domain.PaymentNone,
 		CreatedAt:        now,
@@ -162,8 +177,16 @@ func (s *Service) CreateBookingWithPayment(
 	booking.ID = id
 
 	// Запись по часам оплачивается сразу: уведомление о ней придёт после оплаты
-	if pay, ok := s.startPayment(ctx, booking, input.Items); ok {
-		return CreateResult{ID: id, PayURL: pay.PayURL, Amount: pay.Amount}, nil
+	// Сертификат на сумму списывается при оплате; «Трек под ключ» — в комментарии, его закроет менеджер
+	payGift := ""
+	if gift.kind == "amount" {
+		payGift = gift.code
+	}
+	if pay, ok := s.startPayment(ctx, booking, input.Items, payGift); ok {
+		if pay.Status == "paid" {
+			return CreateResult{ID: id, Paid: true, GiftCovered: pay.GiftCovered}, nil
+		}
+		return CreateResult{ID: id, PayURL: pay.PayURL, Amount: pay.Amount, GiftCovered: pay.GiftCovered}, nil
 	}
 
 	if s.external != nil {

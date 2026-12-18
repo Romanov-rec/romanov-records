@@ -16,6 +16,8 @@ type CreateBookingRequest struct {
 	Comment          string `json:"comment"`
 	// Выбранные услуги: по ним бот считает сумму онлайн-оплаты
 	Services []ServiceItemRequest `json:"services"`
+	// Код подарочного сертификата
+	GiftCode string `json:"gift_code"`
 }
 
 type ServiceItemRequest struct {
@@ -29,6 +31,9 @@ type CreateBookingResponse struct {
 	// Есть, если запись оплачивается онлайн: фронтенд отправляет клиента на эту страницу ЮKassa
 	PayURL string `json:"pay_url,omitempty"`
 	Amount int    `json:"amount,omitempty"`
+	// Запись целиком оплачена подарочным сертификатом
+	Paid        bool `json:"paid,omitempty"`
+	GiftCovered int  `json:"gift_covered,omitempty"`
 }
 
 type PaymentStatusResponse struct {

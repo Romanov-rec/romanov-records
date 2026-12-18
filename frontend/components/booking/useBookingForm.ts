@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createBooking, fetchBusyTimes } from "./api";
+import { checkGift } from "../gifts/api";
 import {
   createEmptyServices,
   estimateTotal,
@@ -29,6 +30,12 @@ export function useBookingForm(isOpen: boolean, onClose: () => void) {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [success, setSuccess] = useState(false);
+  const [paidByGift, setPaidByGift] = useState(false);
+  // Подарочный сертификат: код и что о нём сказал бот (баланс и тип)
+  const [giftCode, setGiftCodeRaw] = useState("");
+  const [gift, setGift] = useState<{ code: string; kind: "amount" | "service"; balance: number } | null>(null);
+  const [giftError, setGiftError] = useState("");
+  const [giftChecking, setGiftChecking] = useState(false);
 
   const chosenServiceIDs = SERVICES.filter((service) => services[service.id].checked)
     .map((service) => service.id);
@@ -36,6 +43,37 @@ export function useBookingForm(isOpen: boolean, onClose: () => void) {
   // Запись по часам оплачивается онлайн сразу — сумма для кнопки и подсказки
   const payTotal = onlyMixingSelected ? 0 : estimateTotal(services);
   const payable = payTotal > 0;
+  // Сколько спишется с сертификата на сумму; «Трек под ключ» менеджер учтёт сам
+  const giftCovers = gift && gift.kind === "amount" ? Math.min(gift.balance, payTotal) : 0;
+  const payNow = payTotal - giftCovers;
+
+  const setGiftCode = (value: string) => {
+    setGiftCodeRaw(value.toUpperCase());
+    setGift(null);
+    setGiftError("");
+  };
+
+  const applyGift = async () => {
+    const code = giftCode.trim();
+    if (!code || giftChecking) return;
+    setGiftChecking(true);
+    setGiftError("");
+    try {
+      const res = await checkGift(code, payTotal);
+      if (!res.ok || !res.code || !res.kind) {
+        setGift(null);
+        setGiftError(res.error || "Код не подошёл");
+      } else {
+        setGift({ code: res.code, kind: res.kind, balance: res.balance ?? 0 });
+        setGiftCodeRaw(res.code);
+      }
+    } catch (error) {
+      setGift(null);
+      setGiftError(error instanceof Error ? error.message : "Не получилось проверить код");
+    } finally {
+      setGiftChecking(false);
+    }
+  };
 
   const reset = useCallback(() => {
     setAcknowledgements({ privacy: false, oferta: false, payment: false });
@@ -53,6 +91,10 @@ export function useBookingForm(isOpen: boolean, onClose: () => void) {
     setAvailabilityError("");
     setSubmitError("");
     setSuccess(false);
+    setPaidByGift(false);
+    setGiftCodeRaw("");
+    setGift(null);
+    setGiftError("");
   }, []);
 
   const close = useCallback(() => {
@@ -160,6 +202,7 @@ export function useBookingForm(isOpen: boolean, onClose: () => void) {
         request_details: requestDetails,
         comment,
         services: chosenItems,
+        ...(giftCode.trim() ? { gift_code: giftCode.trim() } : {}),
       });
       if (result.pay_url) {
         // Время закреплено за клиентом — отправляем на страницу оплаты ЮKassa
@@ -167,6 +210,7 @@ export function useBookingForm(isOpen: boolean, onClose: () => void) {
         window.location.assign(result.pay_url);
         return;
       }
+      setPaidByGift(!!result.paid);
       setSuccess(true);
     } catch (error) {
       setSubmitError(error instanceof Error
@@ -186,7 +230,16 @@ export function useBookingForm(isOpen: boolean, onClose: () => void) {
     calendarOpen,
     close,
     comment,
+    applyGift,
+    gift,
+    giftChecking,
+    giftCode,
+    giftCovers,
+    giftError,
     name,
+    paidByGift,
+    payNow,
+    setGiftCode,
     onlyMixingSelected,
     payable,
     payTotal,

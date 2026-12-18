@@ -321,6 +321,46 @@ body {
   transition: background-color 0.25s ease, color 0.25s ease;
 }
 
+/* ── Подарочные сертификаты ──────────────────────────────────── */
+/* веер настоящих карт; панель — кремовая, как светлые тарифы, но без смены цвета при наведении */
+.gift-fan { position: relative; width: 100%; aspect-ratio: 1 / 0.82; }
+.gift-fan img {
+  position: absolute; width: 72%; height: auto; display: block;
+  border-radius: 3.7% / 5.9%;
+  box-shadow: 0 2px 4px rgba(2,20,18,.25), 0 18px 36px rgba(2,20,18,.32);
+}
+.gift-panel { background: #f5f2ed; color: #073835; }
+.gift-lead { margin: .75rem 0 0; font-size: .95rem; line-height: 1.45; opacity: .78; }
+.gift-list { list-style: none; margin: 1.25rem 0 0; padding: 0; }
+.gift-list li {
+  display: grid; grid-template-columns: 14px 1fr auto; gap: .75rem; align-items: center;
+  padding: .7rem 0; border-top: 1px solid rgba(7,56,53,.12);
+}
+.gift-list li:first-child { border-top: 0; }
+.gift-name { font-size: 1rem; line-height: 1.2; }
+.gift-name small { display: block; margin-top: .15rem; font-size: .75rem; opacity: .6; }
+.gift-price { font-family: "Borsok", sans-serif; font-size: 1.05rem; white-space: nowrap; }
+.gift-dot { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(7,56,53,.25); }
+.gift-dot-black { background: #0c0e0e; }
+.gift-dot-white { background: #fff; }
+.gift-dot-green { background: #052521; }
+.gift-dot-free  { background: linear-gradient(118deg, #efd99a, #dfbe6c 46%, #cba352); }
+.gift-buy { background: #073835; color: #f5f2ed; border-color: #073835; }
+.gift-buy:hover { background: transparent; color: #073835; }
+.gift-how { margin: .75rem 0 0; font-size: .75rem; line-height: 1.4; opacity: .7; }
+.gift-buy-row { display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; margin-top: 1.5rem; }
+.gift-tg-link { font-size: .85rem; text-decoration: underline; text-underline-offset: 3px; opacity: .75; transition: opacity .15s ease; }
+.gift-tg-link:hover { opacity: 1; }
+.gift-how a { text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+@media (max-width: 767px) {
+  #gifts .gifts-section-title { padding-top: 0 !important; margin-bottom: calc(34 / 431 * 100vw); }
+  #gifts .gifts-section-title .section-title {
+    padding: calc(14 / 431 * 100vw) calc(32 / 431 * 100vw) calc(8 / 431 * 100vw);
+    border: calc(2 / 431 * 100vw) solid #dffff9; background: rgba(7,56,53,0.82); color: #dffff9;
+    font-size: calc(26 / 431 * 100vw) !important; line-height: 1; letter-spacing: 0.04em !important;
+  }
+}
+
 /* Legal documents and booking acknowledgements */
 .legal-footer {
   background: var(--color-studio-dark);
@@ -357,3 +397,120 @@ body {
 }
 @keyframes payment-return-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .payment-return-spinner { animation-duration: 2.4s; } }
+
+/* ---------- Карта подарочного сертификата (как картинка из бота) ---------- */
+.rr-gcard {
+  --u: 3px;
+  position: relative; width: 100%; aspect-ratio: 85.6 / 54; overflow: hidden;
+  border-radius: calc(var(--u) * 3.7);
+  background: var(--g-bg); color: var(--g-fg);
+  box-shadow: 0 0 0 1px rgba(245,242,237,.10), 0 18px 40px rgba(2,20,18,.35);
+}
+.rr-gcard-black { --g-bg: #0c0e0e; --g-fg: #f5f2ed; --g-nom: #1db8a6; --g-pl: #052521; }
+.rr-gcard-white { --g-bg: #f5f2ed; --g-fg: #052521; --g-nom: #073835; --g-pl: #052521; }
+.rr-gcard-green { --g-bg: #052521; --g-fg: #f5f2ed; --g-nom: #1db8a6; --g-pl: #073835; }
+.rr-gcard-bronze { --g-bg: linear-gradient(118deg, #e6c3a3, #d6a884 46%, #c4916b); }
+.rr-gcard-silver { --g-bg: linear-gradient(118deg, #e3e6e9, #c9cdd1 46%, #adb3b8); }
+.rr-gcard-gold { --g-bg: linear-gradient(118deg, #efd99a, #dfbe6c 46%, #cba352); }
+.rr-gcard-platinum { --g-bg: linear-gradient(118deg, #585e64, #41464b 46%, #2c3034); --g-fg: #f5f2ed; --g-nom: #f5f2ed; --g-pl: #052521; }
+.rr-gcard-bronze, .rr-gcard-silver, .rr-gcard-gold { --g-fg: #052521; --g-nom: #052521; --g-pl: #052521; }
+.rr-gcard-left {
+  position: absolute; left: calc(var(--u) * 5.26); top: calc(var(--u) * 5.26); bottom: calc(var(--u) * 5.26);
+  width: calc(var(--u) * 51.4); display: flex; flex-direction: column; justify-content: space-between;
+}
+.rr-gcard-brand { display: flex; align-items: center; gap: calc(var(--u) * 1.87); }
+.rr-gcard-brand img { height: calc(var(--u) * 7.48); width: auto; display: block; }
+.rr-gcard-brand span { font: 700 calc(var(--u) * 2.69) / 1 "BerlinType", sans-serif; white-space: nowrap; }
+.rr-gcard-kind { font: 400 calc(var(--u) * 5.96) / 1.04 "Borsok", sans-serif; text-transform: uppercase; }
+.rr-gcard-nom { font: 700 calc(var(--u) * 8.88) / 1.04 "BerlinType", sans-serif; color: var(--g-nom); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rr-gcard-nom-mid { font-size: calc(var(--u) * 7.48); }
+.rr-gcard-plate { position: absolute; top: 0; right: 0; bottom: 0; left: calc(var(--u) * 64.25); background: var(--g-pl); }
+.rr-gcard-year { position: absolute; left: calc(var(--u) * 4.2); top: calc(var(--u) * 4.2); font: 400 calc(var(--u) * 8.64) / .8 "Borsok", sans-serif; color: #e2fef9; }
+.rr-gcard-wave { position: absolute; left: 0; width: 100%; top: calc(var(--u) * 24.53); height: calc(var(--u) * 28.04); display: block; fill: #e2fef9; }
+
+/* ---------- Окно покупки и страница сертификата ---------- */
+.gift-modal-backdrop {
+  position: fixed; inset: 0; z-index: 9050; display: flex; align-items: center; justify-content: center;
+  padding: 1rem; background: rgba(5,37,33,.6);
+}
+.gift-modal {
+  width: 100%; max-width: 460px; max-height: 92vh; overflow-y: auto;
+  background: rgba(7,56,53,.98); border: 1px solid rgba(255,255,255,.1); border-radius: 24px;
+  padding: 1.5rem 1.5rem 1.5rem; color: #fff; font-family: "BerlinType", sans-serif;
+  display: flex; flex-direction: column; gap: 1rem;
+  box-shadow: 0 40px 120px rgba(0,0,0,.55);
+}
+.gift-modal > * { flex-shrink: 0; } /* иначе карта с overflow:hidden сжимается в ноль внутри прокрутки */
+.gift-modal-head { display: flex; align-items: center; justify-content: space-between; }
+.gift-modal-head h2 { margin: 0; font-family: "Borsok", sans-serif; font-size: clamp(1.3rem, 4vw, 1.6rem); letter-spacing: .06em; text-transform: uppercase; }
+.gift-modal-close {
+  width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; cursor: pointer; font-size: 20px; color: #fff;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15);
+  display: flex; align-items: center; justify-content: center;
+}
+.gift-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.gift-chip {
+  display: flex; align-items: center; gap: .6rem; text-align: left; cursor: pointer; color: #fff;
+  padding: .55rem .75rem; border-radius: 10px; font: inherit; font-size: .9rem; line-height: 1.2;
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.1);
+  transition: background-color .15s ease, border-color .15s ease;
+}
+.gift-chip small { display: block; margin-top: 2px; font-size: .72rem; color: rgba(255,255,255,.55); }
+.gift-chip.is-on { background: rgba(29,184,166,.1); border-color: rgba(29,184,166,.45); }
+.gift-chip .gift-dot { flex-shrink: 0; box-shadow: inset 0 0 0 1px rgba(245,242,237,.3); }
+.gift-modal-note { margin: 0; font-size: .8rem; line-height: 1.45; color: rgba(255,255,255,.6); }
+.gift-modal-note a { color: #fff; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.gift-modal-fields { display: flex; flex-direction: column; gap: .9rem; }
+.gift-quick { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
+.gift-quick button {
+  padding: .3rem .65rem; border-radius: 8px; cursor: pointer; font: inherit; font-size: .8rem; color: rgba(255,255,255,.8);
+  background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); font-variant-numeric: tabular-nums;
+}
+.gift-quick button.is-on { border-color: rgba(29,184,166,.5); color: #fff; }
+.gift-modal-total {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
+  border-top: 1px solid rgba(255,255,255,.1); padding-top: .9rem; font-size: .9rem;
+}
+.gift-modal-total strong { font-family: "Borsok", sans-serif; font-weight: 400; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+.gift-modal-error { margin: 0; color: #f87171; font-size: .85rem; text-align: center; }
+.gift-modal-pay {
+  display: flex; align-items: center; justify-content: center; width: 100%; padding: .9rem 2rem;
+  border: none; border-radius: 12px; cursor: pointer; color: #fff; background: #1db8a6;
+  font-family: "Borsok", sans-serif; font-size: 1rem; letter-spacing: .07em; text-transform: uppercase;
+  transition: background-color .15s ease;
+}
+.gift-modal-pay:hover { background: #18a393; }
+.gift-modal-pay:disabled { cursor: progress; }
+.gift-code {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: .8rem 1rem; border-radius: 12px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12);
+}
+.gift-code small { display: block; font-size: .72rem; color: rgba(255,255,255,.55); }
+.gift-code strong { display: block; margin-top: 2px; font-size: 1.3rem; letter-spacing: .04em; font-variant-numeric: tabular-nums; user-select: all; }
+.gift-code button {
+  padding: .45rem .8rem; border-radius: 8px; cursor: pointer; font: inherit; font-size: .8rem; color: #fff;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15); white-space: nowrap;
+}
+.gift-return-actions { display: flex; flex-direction: column; gap: .6rem; }
+.gift-return-tg {
+  display: flex; align-items: center; justify-content: center; padding: .8rem 2rem; border-radius: 12px;
+  border: 1px solid rgba(255,255,255,.2); color: #fff; font-size: .95rem;
+  transition: background-color .15s ease;
+}
+.gift-return-tg:hover { background: rgba(255,255,255,.06); }
+.gift-return-wait { text-align: center; padding: 1.5rem 0 .5rem; }
+.gift-return-wait .payment-return-spinner { display: inline-block; margin-bottom: 1rem; }
+.gift-return-wait h3 { margin: 0 0 .5rem; font-family: "Borsok", sans-serif; font-weight: 400; font-size: 1.15rem; letter-spacing: .05em; text-transform: uppercase; }
+.gift-return-wait p { margin: 0; font-size: .9rem; line-height: 1.5; color: rgba(255,255,255,.6); }
+.gift-modal .booking-consents legend { color: #fff; }
+
+/* поле сертификата в записи */
+.booking-gift-row { display: flex; gap: .5rem; }
+.booking-gift-row button {
+  flex-shrink: 0; padding: 0 1rem; border-radius: 12px; cursor: pointer; color: #fff; font-family: "BerlinType", sans-serif; font-size: .85rem;
+  background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15);
+}
+.booking-gift-row button:disabled { cursor: progress; opacity: .6; }
+.booking-gift-msg { margin: .4rem 0 0; font-family: "BerlinType", sans-serif; font-size: .8rem; line-height: 1.4; }
+.booking-gift-msg.ok { color: #7fdccf; }
+.booking-gift-msg.bad { color: #f87171; }

@@ -147,20 +147,29 @@ type PaymentItem struct {
 }
 
 // PaymentResult — ответ бота: куда отправить клиента и сколько он заплатит.
+// Status "paid" без ссылки — всё покрыл подарочный сертификат.
 type PaymentResult struct {
-	Status string `json:"status"`
-	PayURL string `json:"pay_url"`
-	Amount int    `json:"amount"`
+	Status      string `json:"status"`
+	PayURL      string `json:"pay_url"`
+	Amount      int    `json:"amount"`
+	GiftCovered int    `json:"gift_covered"`
 }
 
 type paymentRequest struct {
 	bookingPayload
 	Items     []PaymentItem `json:"items"`
 	ReturnURL string        `json:"return_url"`
+	Gift      string        `json:"gift,omitempty"`
 }
 
+// GiftError — бот не принял код подарочного сертификата; Message можно показать клиенту.
+type GiftError struct{ Message string }
+
+func (e *GiftError) Error() string { return "gift certificate: " + e.Message }
+
 // StartPayment ставит заявку в расписание бота и создаёт платёж ЮKassa.
-func (c *Client) StartPayment(ctx context.Context, b domain.Booking, items []PaymentItem, returnURL string) (PaymentResult, error) {
+// gift — код подарочного сертификата: бот спишет с него, сколько покрывает, остаток — онлайн.
+func (c *Client) StartPayment(ctx context.Context, b domain.Booking, items []PaymentItem, returnURL, gift string) (PaymentResult, error) {
 	var out PaymentResult
 	if c == nil {
 		return out, fmt.Errorf("bot sync disabled")
@@ -180,6 +189,7 @@ func (c *Client) StartPayment(ctx context.Context, b domain.Booking, items []Pay
 		},
 		Items:     items,
 		ReturnURL: returnURL,
+		Gift:      gift,
 	})
 	if err != nil {
 		return out, fmt.Errorf("marshal payment: %w", err)
@@ -197,6 +207,13 @@ func (c *Client) StartPayment(ctx context.Context, b domain.Booking, items []Pay
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
+		var e struct {
+			Error string `json:"error"`
+			Gift  bool   `json:"gift"`
+		}
+		if json.NewDecoder(resp.Body).Decode(&e) == nil && e.Gift && e.Error != "" {
+			return out, &GiftError{Message: e.Error}
+		}
 		return out, fmt.Errorf("bot answered %d", resp.StatusCode)
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&out); err != nil {

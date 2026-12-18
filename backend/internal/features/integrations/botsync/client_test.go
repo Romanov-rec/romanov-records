@@ -85,7 +85,7 @@ func TestStartPaymentSendsItemsAndReadsPayURL(t *testing.T) {
 	yes := true
 	b := domain.Booking{ID: 7, FullName: "Иван", PhoneNumber: "+79160000000",
 		DesiredDate: time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC), DesiredTime: time.Date(0, 1, 1, 18, 0, 0, 0, time.UTC), DurationHours: 2}
-	res, err := c.StartPayment(context.Background(), b, []PaymentItem{{ID: "vocal", Hours: 2, Engineer: &yes}}, "https://site/?payment=7")
+	res, err := c.StartPayment(context.Background(), b, []PaymentItem{{ID: "vocal", Hours: 2, Engineer: &yes}}, "https://site/?payment=7", "")
 	if err != nil || res.PayURL != "https://yoomoney.ru/x" || res.Amount != 5000 {
 		t.Fatalf("StartPayment() = %#v, %v", res, err)
 	}

@@ -13,8 +13,9 @@ import (
 
 // PaymentGateway — оплата через ЮKassa Telegram-бота студии.
 type PaymentGateway interface {
-	StartPayment(ctx context.Context, booking domain.Booking, items []botsync.PaymentItem, returnURL string) (botsync.PaymentResult, error)
+	StartPayment(ctx context.Context, booking domain.Booking, items []botsync.PaymentItem, returnURL, gift string) (botsync.PaymentResult, error)
 	PaymentStatus(ctx context.Context, id int) (string, error)
+	CheckGift(ctx context.Context, code string, amount int) (botsync.GiftCheck, error)
 }
 
 // PaymentStore — где сайт хранит состояние оплаты заявки.
@@ -48,7 +49,8 @@ const startPaymentTimeout = 10 * time.Second
 
 // startPayment просит бота создать платёж. false — оплату создать не вышло
 // или она не нужна: тогда заявка уходит как раньше, без оплаты.
-func (s *Service) startPayment(ctx context.Context, booking domain.Booking, items []ServiceItem) (botsync.PaymentResult, bool) {
+// gift — код сертификата: бот спишет с него, сколько покрывает. Покрыл всё — статус "paid" без ссылки.
+func (s *Service) startPayment(ctx context.Context, booking domain.Booking, items []ServiceItem, gift string) (botsync.PaymentResult, bool) {
 	if !s.paymentsEnabled() || booking.DesiredDate.Year() <= 1970 {
 		return botsync.PaymentResult{}, false
 	}
@@ -65,7 +67,10 @@ func (s *Service) startPayment(ctx context.Context, booking domain.Booking, item
 	payCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), startPaymentTimeout)
 	defer cancel()
 	returnURL := fmt.Sprintf("%s/?payment=%d", s.returnBase, booking.ID)
-	res, err := s.payments.StartPayment(payCtx, booking, gwItems, returnURL)
+	res, err := s.payments.StartPayment(payCtx, booking, gwItems, returnURL, gift)
+	if err == nil && res.Status == "paid" && res.PayURL == "" {
+		return s.paidByGift(payCtx, booking, res)
+	}
 	if err != nil || res.Status != "pending" || res.PayURL == "" {
 		slog.Warn("online payment not created, booking goes as a request", "booking_id", booking.ID, "status", res.Status, "error", err)
 		return botsync.PaymentResult{}, false
@@ -75,6 +80,67 @@ func (s *Service) startPayment(ctx context.Context, booking domain.Booking, item
 		return botsync.PaymentResult{}, false
 	}
 	return res, true
+}
+
+// paidByGift — запись целиком оплачена сертификатом: сразу «оплачено», уведомление уходит сейчас.
+func (s *Service) paidByGift(ctx context.Context, booking domain.Booking, res botsync.PaymentResult) (botsync.PaymentResult, bool) {
+	if err := s.paymentStore.StartPayment(ctx, booking.ID, 0); err != nil {
+		slog.Error("gift payment not saved", "booking_id", booking.ID, "error", err)
+		return botsync.PaymentResult{}, false
+	}
+	changed, err := s.paymentStore.ResolvePayment(ctx, booking.ID, domain.PaymentPaid)
+	if err != nil {
+		slog.Error("gift payment not resolved", "booking_id", booking.ID, "error", err)
+		return botsync.PaymentResult{}, false
+	}
+	if changed && s.notifier != nil {
+		booking.PaymentStatus = domain.PaymentPaid
+		go s.notifier.NotifyNewBooking(context.WithoutCancel(ctx), booking)
+	}
+	slog.Info("booking paid by gift certificate", "booking_id", booking.ID, "covered", res.GiftCovered)
+	return res, true
+}
+
+// GiftCodeError — код сертификата не подходит; Message показываем клиенту.
+type GiftCodeError struct{ Message string }
+
+func (e *GiftCodeError) Error() string { return e.Message }
+
+type giftInfo struct {
+	code string
+	kind string // amount — сумма, service — «Трек под ключ»
+}
+
+// checkGift проверяет код до создания заявки, чтобы не записать клиента с чужим или пустым сертификатом.
+// Бот недоступен — код уходит в комментарий заявки, менеджер спишет вручную.
+func (s *Service) checkGift(ctx context.Context, raw string, items []ServiceItem) (giftInfo, error) {
+	code := strings.ToUpper(strings.TrimSpace(raw))
+	if code == "" {
+		return giftInfo{}, nil
+	}
+	if s.payments == nil {
+		return giftInfo{code: code}, nil
+	}
+	checkCtx, cancel := context.WithTimeout(ctx, externalTimeout)
+	defer cancel()
+	res, err := s.payments.CheckGift(checkCtx, code, 0)
+	if err != nil {
+		slog.Warn("gift check failed, code goes to the comment", "error", err)
+		return giftInfo{code: code}, nil
+	}
+	if !res.OK {
+		return giftInfo{}, &GiftCodeError{Message: res.Error}
+	}
+	if res.Kind == "service" {
+		turnkey := false
+		for _, it := range items {
+			turnkey = turnkey || it.ID == "turnkey"
+		}
+		if !turnkey {
+			return giftInfo{}, &GiftCodeError{Message: "Этот сертификат на «Трек под ключ». Отметьте эту услугу в заявке"}
+		}
+	}
+	return giftInfo{code: res.Code, kind: res.Kind}, nil
 }
 
 // CheckPayment — состояние оплаты заявки; ожидающую оплату сверяет с ботом.

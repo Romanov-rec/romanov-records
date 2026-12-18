@@ -23,7 +23,16 @@ export default function BookingModal({
     calendarOpen: calOpen,
     close,
     comment,
+    applyGift,
+    gift,
+    giftChecking,
+    giftCode,
+    giftCovers,
+    giftError,
     name,
+    paidByGift,
+    payNow,
+    setGiftCode,
     onlyMixingSelected,
     payable,
     payTotal,
@@ -130,7 +139,7 @@ export default function BookingModal({
 
         {/* экран успеха */}
         {success ? (
-          <SuccessScreen onClose={close} />
+          <SuccessScreen onClose={close} paidByGift={paidByGift} />
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: "1.1rem" }}>
 
@@ -377,6 +386,39 @@ export default function BookingModal({
               />
             </div>
 
+            {/* Подарочный сертификат */}
+            <div>
+              <label style={lbl} htmlFor="booking-gift">Подарочный сертификат</label>
+              <div className="booking-gift-row">
+                <input
+                  id="booking-gift"
+                  type="text"
+                  value={giftCode}
+                  onChange={e => setGiftCode(e.target.value)}
+                  onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); applyGift(); } }}
+                  placeholder="RR-XXXX-XXXX"
+                  autoComplete="off"
+                  spellCheck={false}
+                  style={{ ...input, letterSpacing: "0.04em" }}
+                />
+                <button type="button" onClick={applyGift} disabled={giftChecking || !giftCode.trim()}>
+                  {giftChecking ? "Проверяем" : "Применить"}
+                </button>
+              </div>
+              {giftError && <p role="alert" className="booking-gift-msg bad">{giftError}</p>}
+              {gift && (
+                <p className="booking-gift-msg ok">
+                  {gift.kind === "service"
+                    ? (services.turnkey.checked
+                      ? "Сертификат на «Трек под ключ» — укажем его в заявке"
+                      : "Этот сертификат на «Трек под ключ». Отметьте эту услугу выше")
+                    : payable
+                      ? `Спишем ${formatRub(giftCovers)}, на сертификате останется ${formatRub(gift.balance - giftCovers)}`
+                      : `На сертификате ${formatRub(gift.balance)} — учтём при расчёте`}
+                </p>
+              )}
+            </div>
+
             <fieldset className="booking-consents" disabled={submitting}>
               <legend>Перед отправкой заявки</legend>
               <p className="booking-consents-hint">Подтвердите ознакомление со всеми тремя документами. Ссылки откроются в новой вкладке.</p>
@@ -421,12 +463,17 @@ export default function BookingModal({
                 <div style={{ fontFamily: '"BerlinType", sans-serif' }}>
                   <div style={{ color: "#fff", fontSize: "0.9rem" }}>К оплате сейчас</div>
                   <div style={{ color: "rgba(255,255,255,0.5)", fontSize: "0.75rem", lineHeight: 1.4, marginTop: 2 }}>
-                    Время закрепится за вами на 30 минут, пока идёт оплата
+                    {payNow > 0 ? "Время закрепится за вами на 30 минут, пока идёт оплата" : "Всю сумму покрывает сертификат"}
                     {(services.package.checked || services.mixing.checked || services.turnkey.checked) ? ". Остальное обсудим отдельно — цена зависит от сложности" : ""}
                   </div>
                 </div>
                 <div style={{ fontFamily: '"Borsok", sans-serif', color: "#fff", fontSize: "1.25rem", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
-                  {formatRub(payTotal)}
+                  {giftCovers > 0 && (
+                    <span style={{ display: "block", fontFamily: '"BerlinType", sans-serif', fontSize: "0.75rem", color: "rgba(255,255,255,0.5)", textDecoration: "line-through", textAlign: "right" }}>
+                      {formatRub(payTotal)}
+                    </span>
+                  )}
+                  {formatRub(payNow)}
                 </div>
               </div>
             )}
@@ -464,9 +511,11 @@ export default function BookingModal({
                 transition: "background 0.2s",
               }}
             >
-              {payable
+              {payable && payNow > 0
                 ? (submitting ? "Переходим к оплате…" : "Перейти к оплате")
-                : (submitting ? "Отправляем…" : "Отправить заявку")}
+                : payable
+                  ? (submitting ? "Записываем…" : "Записаться по сертификату")
+                  : (submitting ? "Отправляем…" : "Отправить заявку")}
             </button>
 
           </div>
