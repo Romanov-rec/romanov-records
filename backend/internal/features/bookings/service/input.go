@@ -11,6 +11,8 @@ type CreateBookingInput struct {
 	Comment          string `validate:"omitempty"`
 	// Что выбрал клиент — по этому бот считает сумму онлайн-оплаты
 	Items []ServiceItem `validate:"omitempty,max=10,dive"`
+	// Код подарочного сертификата (RR-XXXX-XXXX): бот спишет с него оплату записи
+	GiftCode string `validate:"omitempty,max=20"`
 }
 
 type ServiceItem struct {

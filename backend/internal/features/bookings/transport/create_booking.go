@@ -29,6 +29,7 @@ func (h *BookingHTTPHandler) CreateBooking(w http.ResponseWriter, r *http.Reques
 		DurationHours:    durationHours,
 		RequestDetails:   req.RequestDetails,
 		Comment:          req.Comment,
+		GiftCode:         req.GiftCode,
 	}
 	for _, item := range req.Services {
 		input.Items = append(input.Items, bookings_service.ServiceItem{ID: item.ID, Hours: item.Hours, Engineer: item.Engineer})
@@ -36,6 +37,11 @@ func (h *BookingHTTPHandler) CreateBooking(w http.ResponseWriter, r *http.Reques
 
 	result, err := h.service.CreateBookingWithPayment(r.Context(), input)
 	if err != nil {
+		var giftErr *bookings_service.GiftCodeError
+		if errors.As(err, &giftErr) {
+			http.Error(w, giftErr.Message, http.StatusUnprocessableEntity)
+			return
+		}
 		if errors.Is(err, bookings_repository.ErrBookingConflict) {
 			http.Error(w, "Выбранное время уже занято. Пожалуйста, выберите другой слот.", http.StatusConflict)
 			return
@@ -45,8 +51,10 @@ func (h *BookingHTTPHandler) CreateBooking(w http.ResponseWriter, r *http.Reques
 	}
 
 	transport_http.WriteJSON(w, http.StatusCreated, CreateBookingResponse{
-		ID:     result.ID,
-		PayURL: result.PayURL,
-		Amount: result.Amount,
+		ID:          result.ID,
+		PayURL:      result.PayURL,
+		Amount:      result.Amount,
+		Paid:        result.Paid,
+		GiftCovered: result.GiftCovered,
 	})
 }

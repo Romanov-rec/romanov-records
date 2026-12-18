@@ -2,7 +2,7 @@
 
 import { TEAL } from "./config";
 
-export function SuccessScreen({ onClose }: { onClose: () => void }) {
+export function SuccessScreen({ onClose, paidByGift = false }: { onClose: () => void; paidByGift?: boolean }) {
   return (
     <div role="status" style={{ textAlign: "center", padding: "2rem 0 0.5rem" }}>
       <div style={{ width: 64, height: 64, borderRadius: "50%", background: "rgba(29,184,166,0.15)", border: `2px solid ${TEAL}`, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 1.25rem" }}>
@@ -11,11 +11,14 @@ export function SuccessScreen({ onClose }: { onClose: () => void }) {
         </svg>
       </div>
       <h2 style={{ fontFamily: '"Borsok", sans-serif', color: "#fff", fontSize: "1.5rem", letterSpacing: "0.06em", textTransform: "uppercase", margin: "0 0 0.6rem" }}>
-        Заявка отправлена!
+        {paidByGift ? "Оплачено сертификатом" : "Заявка отправлена!"}
       </h2>
       <p style={{ fontFamily: '"BerlinType", sans-serif', color: "rgba(255,255,255,0.55)", fontSize: "0.9rem", margin: "0 0 2rem", lineHeight: 1.5 }}>
-        Мы свяжемся с вами в ближайшее время
-        <br />для подтверждения записи.
+        {paidByGift ? (
+          <>Время за вами, сумму списали с сертификата.<br />Мы свяжемся, чтобы обсудить детали</>
+        ) : (
+          <>Мы свяжемся с вами в ближайшее время<br />для подтверждения записи.</>
+        )}
       </p>
       <button
         type="button"

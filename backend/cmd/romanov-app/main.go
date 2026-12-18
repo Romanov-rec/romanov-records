@@ -15,6 +15,7 @@ import (
 	bookings_repository "romanov/backend/internal/features/bookings/repository"
 	bookings_service "romanov/backend/internal/features/bookings/service"
 	bookings_transport "romanov/backend/internal/features/bookings/transport"
+	gifts_transport "romanov/backend/internal/features/gifts/transport"
 	"romanov/backend/internal/features/integrations/botsync"
 	telegram_notifier "romanov/backend/internal/features/notifications/telegram"
 	"strings"
@@ -56,6 +57,8 @@ func main() {
 		}
 	}
 
+	var giftRoutes []transport_http_server.Route
+
 	bookingRepo := bookings_repository.NewPostgresRepository(pool)
 	bookingService := bookings_service.NewService(bookingRepo, tgNotifier)
 
@@ -76,6 +79,11 @@ func main() {
 			slog.Info("online payments enabled", "return_base", siteURL)
 		} else {
 			slog.Info("online payments disabled", "site_url", siteURL)
+		}
+		// Подарочные сертификаты: база в боте, сайт продаёт и показывает их через него
+		if strings.HasPrefix(siteURL, "https://") {
+			giftRoutes = gifts_transport.NewHandler(botSync, siteURL).Routes()
+			slog.Info("gift certificates enabled")
 		}
 		go func() {
 			all, err := bookingRepo.List(context.WithoutCancel(ctx))
@@ -101,6 +109,7 @@ func main() {
 	apiVersionRouter := transport_http_server.NewAPIVersionRouter(transport_http_server.ApiVersion1)
 	apiVersionRouter.RegisterRoutes(bookingsRoutes...)
 	apiVersionRouter.RegisterRoutes(adminRoutes...)
+	apiVersionRouter.RegisterRoutes(giftRoutes...)
 
 	httpServer := transport_http_server.NewHTTPServer(
 		transport_http_server.NewConfigMust(),

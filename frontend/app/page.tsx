@@ -7,6 +7,7 @@ import Tariffs from "@/components/Tariffs";
 import GiftCards from "@/components/GiftCards";
 import Location from "@/components/Location";
 import PaymentReturn from "@/components/booking/PaymentReturn";
+import GiftReturn from "@/components/gifts/GiftReturn";
 
 export default function Home() {
   return (
@@ -20,6 +21,7 @@ export default function Home() {
         <Location />
       </main>
       <PaymentReturn />
+      <GiftReturn />
     </>
   );
 }

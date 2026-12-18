@@ -5,6 +5,7 @@ import (
 	"errors"
 	"romanov/backend/internal/core/domain"
 	"romanov/backend/internal/features/integrations/botsync"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -17,15 +18,26 @@ type fakeGateway struct {
 	status    string
 	items     []botsync.PaymentItem
 	returnURL string
+	gift      string
+	check     botsync.GiftCheck
 	calls     int
 }
 
-func (g *fakeGateway) StartPayment(_ context.Context, _ domain.Booking, items []botsync.PaymentItem, returnURL string) (botsync.PaymentResult, error) {
+func (g *fakeGateway) StartPayment(_ context.Context, _ domain.Booking, items []botsync.PaymentItem, returnURL, gift string) (botsync.PaymentResult, error) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	g.calls++
-	g.items, g.returnURL = items, returnURL
+	g.items, g.returnURL, g.gift = items, returnURL, gift
 	return g.result, g.err
+}
+
+func (g *fakeGateway) CheckGift(_ context.Context, code string, _ int) (botsync.GiftCheck, error) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.check.Code == "" && g.check.Error == "" {
+		return botsync.GiftCheck{}, errors.New("no gift check configured")
+	}
+	return g.check, nil
 }
 
 func (g *fakeGateway) PaymentStatus(context.Context, int) (string, error) { return g.status, nil }
@@ -176,5 +188,102 @@ func TestPaymentFailureFallsBackToRequest(t *testing.T) {
 	case <-notifications:
 	case <-time.After(time.Second):
 		t.Fatal("fallback request must notify admins")
+	}
+}
+
+func TestGiftCoversWholeBooking(t *testing.T) {
+	t.Parallel()
+
+	gw := &fakeGateway{
+		check:  botsync.GiftCheck{OK: true, Code: "RR-AB12-CD34", Kind: "amount", Balance: 10000},
+		result: botsync.PaymentResult{Status: "paid", GiftCovered: 3500},
+	}
+	store := &fakeStore{}
+	repo := &fakeRepository{createID: 31}
+	notifications := make(chan domain.Booking, 1)
+	svc := NewService(repo, channelNotifier{bookings: notifications}).WithPayments(gw, store, "https://romanov-records.ru")
+
+	in := vocalInput()
+	in.GiftCode = " rr-ab12-cd34 "
+	res, err := svc.CreateBookingWithPayment(context.Background(), in)
+	if err != nil {
+		t.Fatalf("CreateBookingWithPayment() error = %v", err)
+	}
+	if !res.Paid || res.PayURL != "" || res.GiftCovered != 3500 {
+		t.Fatalf("result = %#v", res)
+	}
+	if gw.gift != "RR-AB12-CD34" {
+		t.Fatalf("gift sent to bot = %q", gw.gift)
+	}
+	if store.booking.PaymentStatus != domain.PaymentPaid {
+		t.Fatalf("payment status = %q", store.booking.PaymentStatus)
+	}
+	if !strings.Contains(repo.created.Comment, "RR-AB12-CD34") {
+		t.Fatalf("comment = %q", repo.created.Comment)
+	}
+	select {
+	case n := <-notifications:
+		if n.PaymentStatus != domain.PaymentPaid {
+			t.Fatalf("notification = %#v", n)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("booking paid by gift must notify admins")
+	}
+}
+
+func TestGiftPartlyCoversBooking(t *testing.T) {
+	t.Parallel()
+
+	gw := &fakeGateway{
+		check:  botsync.GiftCheck{OK: true, Code: "RR-AB12-CD34", Kind: "amount", Balance: 1000},
+		result: botsync.PaymentResult{Status: "pending", PayURL: "https://yoomoney.ru/pay/2", Amount: 2500, GiftCovered: 1000},
+	}
+	svc := NewService(&fakeRepository{createID: 32}, nil).WithPayments(gw, &fakeStore{}, "https://romanov-records.ru")
+	in := vocalInput()
+	in.GiftCode = "RR-AB12-CD34"
+	res, err := svc.CreateBookingWithPayment(context.Background(), in)
+	if err != nil || res.Paid || res.PayURL != "https://yoomoney.ru/pay/2" || res.Amount != 2500 || res.GiftCovered != 1000 {
+		t.Fatalf("result = %#v, %v", res, err)
+	}
+}
+
+func TestBadGiftCodeRejectsBooking(t *testing.T) {
+	t.Parallel()
+
+	gw := &fakeGateway{check: botsync.GiftCheck{OK: false, Error: "Сертификат уже использован"}}
+	repo := &fakeRepository{createID: 33}
+	svc := NewService(repo, nil).WithPayments(gw, &fakeStore{}, "https://romanov-records.ru")
+	in := vocalInput()
+	in.GiftCode = "RR-AB12-CD34"
+	_, err := svc.CreateBookingWithPayment(context.Background(), in)
+	var giftErr *GiftCodeError
+	if !errors.As(err, &giftErr) || giftErr.Message != "Сертификат уже использован" {
+		t.Fatalf("error = %v", err)
+	}
+	if repo.created.FullName != "" || gw.calls != 0 {
+		t.Fatal("booking must not be created with a bad gift code")
+	}
+}
+
+func TestTurnkeyGiftOnlyForTurnkey(t *testing.T) {
+	t.Parallel()
+
+	gw := &fakeGateway{check: botsync.GiftCheck{OK: true, Code: "RR-AB12-CD34", Kind: "service"}}
+	svc := NewService(&fakeRepository{createID: 34}, nil).WithPayments(gw, &fakeStore{}, "https://romanov-records.ru")
+	in := vocalInput()
+	in.GiftCode = "RR-AB12-CD34"
+	var giftErr *GiftCodeError
+	if _, err := svc.CreateBookingWithPayment(context.Background(), in); !errors.As(err, &giftErr) {
+		t.Fatalf("vocal with turnkey certificate: error = %v", err)
+	}
+
+	repo := &fakeRepository{createID: 35}
+	svc = NewService(repo, nil).WithPayments(gw, &fakeStore{}, "https://romanov-records.ru")
+	in = validCreateInput()
+	in.Items = []ServiceItem{{ID: "turnkey"}}
+	in.GiftCode = "RR-AB12-CD34"
+	res, err := svc.CreateBookingWithPayment(context.Background(), in)
+	if err != nil || res.PayURL != "" || gw.calls != 0 || !strings.Contains(repo.created.Comment, "RR-AB12-CD34") {
+		t.Fatalf("turnkey booking = %#v, %v, comment %q", res, err, repo.created.Comment)
 	}
 }

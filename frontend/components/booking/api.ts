@@ -10,12 +10,16 @@ export interface CreateBookingRequest {
   request_details: string;
   comment: string;
   services: { id: string; hours?: number; engineer?: boolean }[];
+  gift_code?: string;
 }
 
 export interface CreateBookingResult {
   id: number;
   pay_url?: string;
   amount?: number;
+  // всё покрыл подарочный сертификат
+  paid?: boolean;
+  gift_covered?: number;
 }
 
 export type PaymentStatus = "none" | "pending" | "paid" | "expired";

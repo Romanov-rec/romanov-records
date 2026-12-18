@@ -1,7 +1,7 @@
 // ROMANOV RECORDS — Подарочные сертификаты
-// Купить можно в боте студии: ссылка открывает чат, бот показывает карты и кнопку выбора,
-// после оплаты присылает картинку с кодом. Через чат — чтобы бот точно мог написать покупателю.
-const BUY_URL = "https://t.me/romanov_records_bot?start=gift";
+// Купить можно на сайте (оплата здесь, сертификат — на странице после оплаты) или в боте студии.
+// База сертификатов одна, в боте: код, купленный на сайте, работает в боте, и наоборот.
+import GiftBuy from "./gifts/GiftBuy";
 
 const OPTIONS = [
   { id: "black", name: "Чёрная", price: "5 000 ₽", note: "на любые услуги студии" },
@@ -44,8 +44,8 @@ export default function GiftCards() {
             Подарите время в студии
           </h3>
           <p className="gift-lead">
-            Сертификат приходит в Telegram картинкой с кодом — её можно сразу переслать. Действует год, сумму можно
-            тратить частями.
+            Сертификат — картинка с кодом: после оплаты её можно скачать или получить в Telegram и сразу переслать.
+            Действует год, сумму можно тратить частями
           </p>
 
           <ul className="gift-list">
@@ -61,15 +61,11 @@ export default function GiftCards() {
             ))}
           </ul>
 
-          <div className="flex items-center gap-4 flex-wrap mt-6">
-            <a className="btn-book gift-buy text-sm" href={BUY_URL} target="_blank" rel="noopener noreferrer">
-              купить в telegram
-            </a>
-            <span className="gift-how">
-              Чтобы воспользоваться — введи код при записи в боте или назови его по телефону{" "}
-              <a href="tel:+79850227554">+7&nbsp;985&nbsp;022-75-54</a>
-            </span>
-          </div>
+          <GiftBuy />
+          <p className="gift-how">
+            Чтобы воспользоваться, введите код при записи на сайте или в боте, или назовите его по телефону{" "}
+            <a href="tel:+79850227554">+7&nbsp;985&nbsp;022-75-54</a>
+          </p>
         </div>
       </div>
     </section>
